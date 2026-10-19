@@ -614,6 +614,7 @@ function initCreateReservation() {
                     if (!result.committed) throw new Error('This train is fully booked. Please select another.');
                     var liveSchedule = result.snapshot.val() || live;
                     var p = crState.passengerProfile || {};
+                    
                     var bookingRef = rtdb.ref('bookings').push();
                     return bookingRef.set({
                         bookingId:      bookingRef.key,
@@ -766,7 +767,7 @@ function initBookingHistory() {
         rtdb.ref('users').orderByChild('email').equalTo(email).once('value').then(function (uSnap) {
             if (!uSnap.exists()) { if (errEl) errEl.textContent = 'Passenger not found.'; return; }
             var uid = Object.keys(uSnap.val())[0];
-            return rtdb.ref('bookings').orderByChild('passengerId').equalTo(uid).once('value');
+            return rtdb.ref('bookings').orderByChild('userId').equalTo(uid).once('value');
         }).then(function (bSnap) {
             if (!bSnap) return;
             if (!bSnap.exists()) {
@@ -799,7 +800,7 @@ function initCancelReservation() {
         rtdb.ref('users').orderByChild('email').equalTo(email).once('value').then(function (uSnap) {
             if (!uSnap.exists()) { if (errEl) errEl.textContent = 'Passenger not found.'; return; }
             var uid = Object.keys(uSnap.val())[0];
-            return rtdb.ref('bookings').orderByChild('passengerId').equalTo(uid).once('value');
+            return rtdb.ref('bookings').orderByChild('userId').equalTo(uid).once('value');
         }).then(function (bSnap) {
             if (!bSnap) return;
             if (!bSnap.exists()) {
@@ -894,7 +895,7 @@ function renderConfirmations(query) {
             '<div class="sd-conf-meta">' + (b.date || '') + ' ' + (b.time || '') + ' &nbsp;·&nbsp; ' + (passengerName || passengerEmail || b.passengerId) + '</div>' +
             '</div><div class="sd-conf-side">' +
             '<span class="sd-badge ' + statusCls + '">' + (b.status || 'active') + '</span>' +
-            '<span style="font-weight:700;color:var(--sd-brand)">SAR ' + (b.price || 0) + '</span></div>';
+            '<span style="font-weight:700;color:var(--sd-brand)">SAR ' + (b.priceSar ?? b.price ??  0) + '</span></div>';
         listEl.appendChild(card);
     });
     if (!shown) listEl.innerHTML = '<div class="sd-empty">No matching confirmations.</div>';

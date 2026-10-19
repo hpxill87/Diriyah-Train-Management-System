@@ -282,6 +282,26 @@ async function handleRoleBasedLogin(user, selectedRole) {
 }
 
 var roleHintLookupTimer = null;
+var recentRoleHintEmails = [];
+
+function recordRoleHintAttemptAndCheckAbuse(email) {
+    var windowMs = 30000;
+    var maxDistinctEmails = 5;
+    var now = Date.now();
+
+    recentRoleHintEmails = recentRoleHintEmails.filter(function (entry) {
+        return (now - entry.time) < windowMs;
+    });
+
+    recentRoleHintEmails.push({ email: email, time: now });
+
+    var distinctEmails = {};
+    recentRoleHintEmails.forEach(function (entry) {
+        distinctEmails[entry.email] = true;
+    });
+
+    return Object.keys(distinctEmails).length > maxDistinctEmails;
+}
 
 async function detectAndShowRoleHint() {
     var emailEl = getById('email');
@@ -291,27 +311,16 @@ async function detectAndShowRoleHint() {
 
     var email = String(emailEl.value || '').trim().toLowerCase();
     if (!email) {
-        showRoleHint('Role hint: enter your email to detect account type.');
+        showRoleHint('Enter your email, then your password, to continue.');
         return;
     }
 
-    if (isBootstrapAdmin(email)) {
-        showRoleHint('Role hint: Admin account detected.');
+    if (recordRoleHintAttemptAndCheckAbuse(email)) {
+        showRoleHint('Too many attempts. Please wait a moment and try again.');
         return;
     }
 
-    try {
-        var profile = await findUserProfileByEmail(email);
-        if (!profile) {
-            showRoleHint('Role hint: account not found yet (new user will be Passenger by default).');
-            return;
-        }
-        var detectedRole = getEffectiveRole(profile, email);
-        var hintLabels = { admin: 'Role hint: Admin account detected.', staff: 'Role hint: Staff account detected.', passenger: 'Role hint: Passenger account detected.' };
-        showRoleHint(hintLabels[detectedRole] || 'Role hint: Passenger account detected.');
-    } catch (err) {
-        showRoleHint('Role hint: unable to detect role right now.');
-    }
+    showRoleHint('Enter your password to continue.');
 }
 
 var loginForm = getById('login-form');
