@@ -8,15 +8,33 @@ on:
   workflow_dispatch:
 
 jobs:
-  smoke-test:
+  tests:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Check key pages exist
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Functional tests
         run: |
-          test -f booking.html
-          test -f my-reservations.html
-          test -f about.html
-          echo "All key pages found"
+          mkdir -p reports
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination=reports/functional.xml \
+            tests/functional.test.js
+
+      - name: Non-functional tests
+        run: |
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=junit --test-reporter-destination=reports/non-functional.xml \
+            tests/non-functional.test.js
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
